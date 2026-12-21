@@ -21,7 +21,7 @@ everything in a layer stack, and export the result as a single SVG.
 - **Smart Guides**: dragging a layer shows red alignment guides when its edges or center line up with another layer or a canvas midline, snapping it there
 - **Arrange**: with two or more layers selected, align left/center/right or top/middle/bottom; with three or more, distribute horizontally or vertically
 - **Repeat**: turn any single layer into a grid (cols × rows + gaps) or a radial ring (count + radius, with optional rotate-to-face-outward)
-- **Generative**: cycle through curated palettes (default / warm / cool / mono) and every color in the composition remaps slot-for-slot; randomize selected fills; scatter jittered copies around a layer; or spray a confetti burst of random shapes
+- **Generative**: cycle through curated palettes (default / warm / cool / mono) and every color in the composition remaps slot-for-slot; or randomize fills (on the selection, or on every layer when nothing is selected)
 - **Clipboard**: `⌘C` copies the selection, `⌘V` pastes either your own layers (offset) or any raw SVG string
 - **Autosave**: your composition is kept in `localStorage` and restored on reload; `CLEAR` removes the draft too
 - **Export**: save as a standalone `.svg` or rasterize to `.png`
@@ -67,6 +67,7 @@ npm run dev
 ```bash
 npm run dev          # Start dev server (port 8080)
 npm run build        # Build for production
+npm test             # Run unit tests (vitest)
 npm run lint         # Check for errors
 npm run lint:fix     # Fix linting errors
 npm run format       # Format code with Prettier
