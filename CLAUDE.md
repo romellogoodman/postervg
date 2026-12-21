@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-postervg is a browser-based layer editor for composing SVG files and primitive shapes, exported as a single `.svg` (or `.png`). Aesthetic reference: [brush.romellogoodman.com](https://brush.romellogoodman.com/).
+postervg is a browser-based layer editor for composing SVG files and primitive shapes, exported as a single `.svg` (or `.png`). Aesthetic reference: [brushwork.romellogoodman.com](https://brushwork.romellogoodman.com/).
 
 ## Commands
 
