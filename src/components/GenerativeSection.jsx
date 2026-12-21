@@ -6,6 +6,8 @@ export function GenerativeSection({
   selectedCount,
   onCyclePalette,
   onRandomizeColors,
+  onVariations,
+  canVary,
 }) {
   const palette = PALETTES[paletteIndex];
   const nextPalette = PALETTES[(paletteIndex + 1) % PALETTES.length];
@@ -33,6 +35,14 @@ export function GenerativeSection({
         }
       >
         RANDOMIZE COLORS
+      </button>
+      <button
+        className="sidebar__button"
+        onClick={onVariations}
+        disabled={!canVary}
+        title="Compare seeded layout and color options"
+      >
+        VARIATIONS…
       </button>
     </div>
   );

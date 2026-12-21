@@ -5,14 +5,14 @@ import {
   PALETTE as DEFAULT_PALETTE,
 } from "../constants.js";
 
-// Sidebar section for fill + stroke. When a layer is selected, clicks mutate
-// that layer via `commit`; with no selection, clicks adjust the defaults
+// Sidebar section for fill + stroke. When layers are selected, clicks
+// change all of them via `edit`; with no selection, clicks adjust the defaults
 // used for new shapes (`fillColor` / `strokeColor` / `strokeWidth` state
 // owned by App). `palette` is the active palette; falls back to the default
 // if omitted so this component stays usable in isolation.
 export function PaintSection({
   selected,
-  commit,
+  edit,
   fillColor,
   setFillColor,
   strokeColor,
@@ -24,26 +24,21 @@ export function PaintSection({
   palette,
 }) {
   const PALETTE = palette ?? DEFAULT_PALETTE;
-  const displayFill = selected ? selected.fill ?? "none" : fillColor;
+  const displayFill = selected ? (selected.fill ?? "none") : fillColor;
   const displayStroke = selected
     ? selected.strokeWidth
-      ? selected.stroke ?? "none"
+      ? (selected.stroke ?? "none")
       : "none"
     : strokeColor;
-  const displayStrokeWidth = selected
-    ? selected.strokeWidth || 0
-    : strokeWidth;
+  const displayStrokeWidth = selected ? selected.strokeWidth || 0 : strokeWidth;
 
   const applyColor = (color) => {
-    if (selected && !selected.locked) {
-      commit((prev) =>
-        prev.map((l) => {
-          if (l.id !== selected.id) return l;
-          if (activeTarget === "fill") return { ...l, fill: color };
-          const sw = l.strokeWidth || 2;
-          return { ...l, stroke: color, strokeWidth: color === "none" ? 0 : sw };
-        }),
-      );
+    if (selected) {
+      edit((l) => {
+        if (activeTarget === "fill") return { fill: color };
+        const sw = l.strokeWidth || 2;
+        return { stroke: color, strokeWidth: color === "none" ? 0 : sw };
+      }, `color-${activeTarget}`);
     } else if (activeTarget === "fill") {
       setFillColor(color);
     } else {
@@ -54,34 +49,21 @@ export function PaintSection({
   const applyNone = () => applyColor("none");
 
   const applyStrokeWidth = (w) => {
-    if (selected && !selected.locked) {
-      commit((prev) =>
-        prev.map((l) =>
-          l.id === selected.id
-            ? { ...l, strokeWidth: Math.max(0, w) }
-            : l,
-        ),
-      );
-    } else {
-      setStrokeWidth(Math.max(0, w));
-    }
+    const strokeWidth = Math.max(0, w);
+    if (selected) edit({ strokeWidth }, "stroke-width");
+    else setStrokeWidth(strokeWidth);
   };
 
   const swap = () => {
-    if (selected && !selected.locked) {
-      commit((prev) =>
-        prev.map((l) => {
-          if (l.id !== selected.id) return l;
-          const newFill = l.strokeWidth ? l.stroke : "none";
-          const newStroke = l.fill;
-          return {
-            ...l,
-            fill: newFill,
-            stroke: newStroke === "none" ? l.stroke : newStroke,
-            strokeWidth: newStroke === "none" ? 0 : l.strokeWidth || 2,
-          };
-        }),
-      );
+    if (selected) {
+      edit((l) => {
+        const newStroke = l.fill;
+        return {
+          fill: l.strokeWidth ? l.stroke : "none",
+          stroke: newStroke === "none" ? l.stroke : newStroke,
+          strokeWidth: newStroke === "none" ? 0 : l.strokeWidth || 2,
+        };
+      });
     } else {
       setFillColor(strokeColor);
       setStrokeColor(fillColor);
@@ -89,24 +71,28 @@ export function PaintSection({
   };
 
   const resetDefaults = () => {
-    if (selected && !selected.locked) {
-      commit((prev) =>
-        prev.map((l) =>
-          l.id === selected.id
-            ? {
-                ...l,
-                fill: "#ffffff",
-                stroke: "#1b1b1b",
-                strokeWidth: l.strokeWidth || 2,
-              }
-            : l,
-        ),
-      );
+    if (selected) {
+      edit((l) => ({
+        fill: "#ffffff",
+        stroke: "#1b1b1b",
+        strokeWidth: l.strokeWidth || 2,
+      }));
     } else {
       setFillColor("#ffffff");
       setStrokeColor("#1b1b1b");
       setStrokeWidth(2);
     }
+  };
+
+  // Turn gradients on or off across the selection, following the first layer.
+  const toggleGradient = () => {
+    const on = !selected.fillGradient;
+    edit((l) => {
+      if (l.type === "line" || on === !!l.fillGradient) return null;
+      if (!on) return { fill: l.fillGradient.from, fillGradient: undefined };
+      const from = l.fill && l.fill !== "none" ? l.fill : "#1b1b1b";
+      return { fillGradient: { from, to: "#ffffff", angle: 90 } };
+    });
   };
 
   return (
@@ -168,36 +154,17 @@ export function PaintSection({
             >
               DEFAULT
             </button>
-            {selected && activeTarget === "fill" && (
-              <button
-                className="paint__quick-btn"
-                onClick={() => {
-                  commit((prev) =>
-                    prev.map((l) => {
-                      if (l.id !== selected.id) return l;
-                      if (l.fillGradient) {
-                        // Flatten back to solid fill = the FROM stop.
-                        const { fillGradient: _drop, ...rest } = l;
-                        return { ...rest, fill: l.fillGradient.from };
-                      }
-                      const fromColor =
-                        l.fill && l.fill !== "none" ? l.fill : "#1b1b1b";
-                      return {
-                        ...l,
-                        fillGradient: {
-                          from: fromColor,
-                          to: "#ffffff",
-                          angle: 90,
-                        },
-                      };
-                    }),
-                  );
-                }}
-                title="Toggle linear gradient fill"
-              >
-                {selected.fillGradient ? "SOLID" : "GRAD"}
-              </button>
-            )}
+            {selected &&
+              selected.type !== "line" &&
+              activeTarget === "fill" && (
+                <button
+                  className="paint__quick-btn"
+                  onClick={toggleGradient}
+                  title="Toggle linear gradient fill"
+                >
+                  {selected.fillGradient ? "SOLID" : "GRAD"}
+                </button>
+              )}
           </div>
         </div>
       </div>
@@ -226,7 +193,7 @@ export function PaintSection({
               !PALETTE.some(
                 (c) =>
                   c.value ===
-                  (activeTarget === "fill" ? displayFill : displayStroke),
+                  (activeTarget === "fill" ? displayFill : displayStroke)
               )
                 ? activeTarget === "fill"
                   ? displayFill
@@ -237,8 +204,7 @@ export function PaintSection({
           <input
             type="color"
             value={
-              (activeTarget === "fill" ? displayFill : displayStroke) ===
-              "none"
+              (activeTarget === "fill" ? displayFill : displayStroke) === "none"
                 ? "#000000"
                 : activeTarget === "fill"
                   ? displayFill
@@ -263,7 +229,7 @@ export function PaintSection({
           }}
         />
       </label>
-      <StrokeStyleRow selected={selected} commit={commit} />
+      <StrokeStyleRow selected={selected} edit={edit} />
     </div>
   );
 }
@@ -271,15 +237,15 @@ export function PaintSection({
 // Stroke-style controls (dash pattern, cap, join). Only meaningful when a
 // layer is selected; hidden otherwise because the defaults for new shapes
 // live in the defaultLayerForShape factory.
-function StrokeStyleRow({ selected, commit }) {
-  if (!selected || selected.locked) return null;
-  const setField = (field, value) =>
-    commit((prev) =>
-      prev.map((l) => (l.id === selected.id ? { ...l, [field]: value } : l)),
-    );
+function StrokeStyleRow({ selected, edit }) {
+  if (!selected) return null;
+  const setField = (field, value) => edit({ [field]: value });
   return (
     <>
-      <label className="sidebar__field sidebar__field--wide" style={{ marginTop: 8 }}>
+      <label
+        className="sidebar__field sidebar__field--wide"
+        style={{ marginTop: 8 }}
+      >
         <span className="sidebar__field-label">DASH</span>
         <select
           className="sidebar__select"
@@ -330,7 +296,8 @@ function StrokeStyleRow({ selected, commit }) {
 function PaintBox({ color, kind, active, onClick, className }) {
   const isNone = color === "none";
   const fillStyle = kind === "fill" ? (isNone ? "transparent" : color) : "none";
-  const strokeStyle = kind === "stroke" ? (isNone ? "transparent" : color) : "none";
+  const strokeStyle =
+    kind === "stroke" ? (isNone ? "transparent" : color) : "none";
   return (
     <button
       type="button"
@@ -340,15 +307,45 @@ function PaintBox({ color, kind, active, onClick, className }) {
     >
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden>
         {kind === "fill" ? (
-          <rect x="2" y="2" width="20" height="20" fill={fillStyle} stroke="#1b1b1b" strokeWidth="1" />
+          <rect
+            x="2"
+            y="2"
+            width="20"
+            height="20"
+            fill={fillStyle}
+            stroke="#1b1b1b"
+            strokeWidth="1"
+          />
         ) : (
-          <rect x="2" y="2" width="20" height="20" fill="transparent" stroke={strokeStyle === "none" ? "#1b1b1b" : strokeStyle} strokeWidth="4" />
+          <rect
+            x="2"
+            y="2"
+            width="20"
+            height="20"
+            fill="transparent"
+            stroke={strokeStyle === "none" ? "#1b1b1b" : strokeStyle}
+            strokeWidth="4"
+          />
         )}
         {kind === "stroke" && (
-          <rect x="7" y="7" width="10" height="10" fill="#ffffff" stroke="none" />
+          <rect
+            x="7"
+            y="7"
+            width="10"
+            height="10"
+            fill="#ffffff"
+            stroke="none"
+          />
         )}
         {isNone && (
-          <line x1="2" y1="22" x2="22" y2="2" stroke="#cc4722" strokeWidth="2" />
+          <line
+            x1="2"
+            y1="22"
+            x2="22"
+            y2="2"
+            stroke="#cc4722"
+            strokeWidth="2"
+          />
         )}
       </svg>
     </button>

@@ -49,7 +49,7 @@ export function measureText(text, opts = {}) {
   lines.forEach((line, i) => {
     const tspan = document.createElementNS(
       "http://www.w3.org/2000/svg",
-      "tspan",
+      "tspan"
     );
     tspan.setAttribute("x", "0");
     if (i > 0) tspan.setAttribute("dy", `${lineHeight}em`);
@@ -77,6 +77,21 @@ export function measureTextLayer(layer, overrides = {}) {
     letterSpacing: overrides.letterSpacing ?? layer.letterSpacing ?? 0,
     lineHeight: overrides.lineHeight ?? layer.lineHeight ?? TEXT_LINE_HEIGHT,
   });
+}
+
+// Merge a typography edit into a text layer's patch along with its new bbox.
+export const textPatch = (layer, patch) => ({
+  ...patch,
+  ...measureTextLayer(layer, patch),
+});
+
+// Set one side of a layer. Text has no free-floating box, so its font size
+// scales to reach the requested side instead.
+export function sizePatch(layer, side, value) {
+  const v = Math.max(2, value);
+  if (layer.type !== "text") return { [side]: v };
+  const fontSize = Math.max(4, (layer.fontSize * v) / layer[side]);
+  return textPatch(layer, { fontSize });
 }
 
 export function textAnchorX(layer) {

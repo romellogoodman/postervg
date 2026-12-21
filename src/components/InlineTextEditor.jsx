@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { TEXT_LINE_HEIGHT } from "../constants.js";
-import { measureTextLayer } from "../lib/text.js";
+import { textPatch } from "../lib/text.js";
 
 // contentEditable div inside a <foreignObject> so the inline editor inherits
 // the SVG's coordinate system and zoom. We set innerText imperatively once
@@ -22,9 +22,9 @@ export function InlineTextEditor({ layer, commit, onExit }) {
     sel.addRange(range);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layer.id]);
-  const align = { start: "left", middle: "center", end: "right" }[
-    layer.textAlign
-  ] ?? "left";
+  const align =
+    { start: "left", middle: "center", end: "right" }[layer.textAlign] ??
+    "left";
   return (
     <div
       xmlns="http://www.w3.org/1999/xhtml"
@@ -34,13 +34,12 @@ export function InlineTextEditor({ layer, commit, onExit }) {
       spellCheck={false}
       onInput={(e) => {
         const text = e.currentTarget.innerText.replace(/\n$/, "");
-        const m = measureTextLayer(layer, { text });
-        commit((prev) =>
-          prev.map((l) =>
-            l.id === layer.id
-              ? { ...l, text, width: m.width, height: m.height }
-              : l,
-          ),
+        commit(
+          (prev) =>
+            prev.map((l) =>
+              l.id === layer.id ? { ...l, ...textPatch(l, { text }) } : l
+            ),
+          `inline-${layer.id}`
         );
       }}
       onBlur={onExit}

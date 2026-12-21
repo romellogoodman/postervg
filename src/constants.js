@@ -69,15 +69,31 @@ export const DEFAULT_CANVAS_W = 1200;
 export const DEFAULT_CANVAS_H = 900;
 export const DEFAULT_CANVAS_BG = "#ffffff";
 
-// Common poster / social-card sizes. `custom` is handled specially — it
-// doesn't change dimensions, just unlocks the W/H fields.
+// Canvas units per printed inch. Paper presets are drawn at this scale, and it
+// decides the printed size of any other canvas.
+export const UNITS_PER_INCH = 150;
+
+// Screen sizes, then real paper sizes (`mm` is the exact trim size).
+// `custom` is handled by the size select itself.
 export const CANVAS_PRESETS = [
   { id: "landscape", label: "LANDSCAPE", w: 1200, h: 900 },
   { id: "square", label: "SQUARE", w: 1080, h: 1080 },
   { id: "portrait", label: "PORTRAIT", w: 1080, h: 1350 },
-  { id: "poster", label: "POSTER", w: 1240, h: 1754 }, // A4 at ~150dpi
   { id: "og", label: "BANNER", w: 1200, h: 630 },
+  { id: "poster", label: "A4", w: 1240, h: 1754, mm: [210, 297] },
+  { id: "a3", label: "A3", w: 1754, h: 2480, mm: [297, 420] },
+  { id: "a2", label: "A2", w: 2480, h: 3508, mm: [420, 594] },
+  { id: "a1", label: "A1", w: 3508, h: 4967, mm: [594, 841] },
+  { id: "letter", label: "LETTER", w: 1275, h: 1650, mm: [215.9, 279.4] },
+  { id: "tabloid", label: "TABLOID", w: 1650, h: 2550, mm: [279.4, 431.8] },
+  { id: "18x24", label: "18×24 IN", w: 2700, h: 3600, mm: [457.2, 609.6] },
+  { id: "24x36", label: "24×36 IN", w: 3600, h: 5400, mm: [609.6, 914.4] },
 ];
+
+// Extra artwork past the trim edge, in mm (3.175 is 1/8 inch).
+export const BLEED_OPTIONS = [0, 3, 3.175, 5];
+
+export const PNG_SCALES = [1, 2, 4];
 
 // Grid sizes (in SVG user units). 0 means "no grid, no snap"; any non-zero
 // value both renders a dot pattern and snaps drag positions to multiples.
@@ -106,14 +122,14 @@ export const TEXT_LINE_HEIGHT = 1.2;
 // Curated set of web fonts. Each entry pairs a display label with a rendering
 // stack and an optional Google Fonts CSS URL used to embed the font into
 // exported SVGs so viewers without the font installed still see the intended
-// typography. `inter` has no Google URL because the editor itself already
-// loads Inter via index.html.
+// typography.
 export const FONT_FAMILIES = [
   {
     id: "inter",
     label: "INTER",
     stack: "Inter, system-ui, sans-serif",
-    google: null,
+    google:
+      "https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap",
   },
   {
     id: "playfair",
@@ -139,10 +155,10 @@ export const FONT_FAMILIES = [
 ];
 
 export const FONT_FAMILY_BY_ID = Object.fromEntries(
-  FONT_FAMILIES.map((f) => [f.id, f]),
+  FONT_FAMILIES.map((f) => [f.id, f])
 );
 export const FONT_FAMILY_BY_STACK = Object.fromEntries(
-  FONT_FAMILIES.map((f) => [f.stack, f]),
+  FONT_FAMILIES.map((f) => [f.stack, f])
 );
 
 // Curated subset of CSS blend modes — the ones users reach for on posters.

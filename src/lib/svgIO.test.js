@@ -15,11 +15,18 @@ describe("parseSvgFile", () => {
 
   it("reads the viewBox and inner markup", () => {
     const r = parseSvgFile(
-      '<svg viewBox="0 0 50 40"><rect width="10" height="10"/></svg>',
+      '<svg viewBox="0 0 50 40"><rect width="10" height="10"/></svg>'
     );
     expect(r).not.toBeNull();
     expect(r.viewBox).toBe("0 0 50 40");
     expect(r.innerHtml).toContain("rect");
+  });
+
+  it("leaves placement attributes to the editor", () => {
+    const r = parseSvgFile(
+      '<svg viewBox="0 0 9 9" width="9" preserveAspectRatio="none" fill="red"/>'
+    );
+    expect(r.rootAttrs).toEqual({ fill: "red" });
   });
 
   it("falls back to width/height when viewBox is absent", () => {
@@ -33,7 +40,7 @@ describe("parseSvgFile", () => {
     const r = parseSvgFile(
       '<svg viewBox="0 0 10 10" onload="alert(1)">' +
         '<image href="x" onerror="alert(2)"/>' +
-        "<script>alert(3)</script></svg>",
+        "<script>alert(3)</script></svg>"
     );
     expect(r.innerHtml).not.toContain("onerror");
     expect(r.innerHtml.toLowerCase()).not.toContain("<script");
@@ -70,6 +77,15 @@ describe("sanitizeImportedLayer", () => {
     expect(layer.rootAttrs).toEqual({ fill: "blue" });
   });
 
+  it("keeps the shapes inside", () => {
+    const layer = sanitizeImportedLayer({
+      type: "svg",
+      svgContent: '<style>.a{fill:red}</style><path class="a" d="M0 0h9"/>',
+    });
+    expect(layer.svgContent).toContain(".a{fill:red}");
+    expect(layer.svgContent).toContain('<path class="a" d="M0 0h9"');
+  });
+
   it("passes non-svg layers through unchanged", () => {
     const rect = { type: "rect", x: 1, y: 2 };
     expect(sanitizeImportedLayer(rect)).toBe(rect);
@@ -81,7 +97,7 @@ describe("serializeLayerToSvg", () => {
 
   it("returns empty string for a hidden layer", () => {
     expect(serializeLayerToSvg({ ...base, visible: false, type: "rect" })).toBe(
-      "",
+      ""
     );
   });
 

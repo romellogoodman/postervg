@@ -121,3 +121,29 @@ export function defaultLayerForShape(type, x, y, w, h, paint) {
   }
   return base;
 }
+
+// Place a picture or parsed SVG: centred on (cx, cy), scaled down to fit
+// `maxW` × `maxH`.
+export function placedLayer(
+  fields,
+  naturalW,
+  naturalH,
+  { cx, cy, maxW, maxH }
+) {
+  const scale = Math.min(1, maxW / naturalW, maxH / naturalH);
+  const width = naturalW * scale;
+  const height = naturalH * scale;
+  return {
+    id: nextId(),
+    visible: true,
+    locked: false,
+    x: cx - width / 2,
+    y: cy - height / 2,
+    width,
+    height,
+    rotation: 0,
+    opacity: 1,
+    blendMode: "normal",
+    ...fields,
+  };
+}

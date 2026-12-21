@@ -2,6 +2,7 @@ import { TEXT_LINE_HEIGHT } from "../constants.js";
 import {
   bboxCenter,
   gradientLine,
+  lineEnds,
   polygonPoints,
 } from "../lib/geometry.js";
 import {
@@ -13,14 +14,15 @@ import {
   layerJoin,
   layerOpacity,
 } from "../lib/layers.js";
-import { serializeAttrs } from "../lib/svgIO.js";
+import { clipId, clipPathMarkup, serializeAttrs } from "../lib/svgIO.js";
+import { scopedLayer } from "../lib/svgScope.js";
 import { textAnchorX } from "../lib/text.js";
 
 // Per-layer renderer. Each layer type produces its own SVG element(s);
 // gradient fills are emitted as an inline <defs> sibling so they resolve in
 // the same namespace. `data-layer-id` on the rendered element lets the
 // canvas pointer handlers hit-test and identify which layer was clicked.
-export function LayerNode({ layer }) {
+function LayerShape({ layer }) {
   const { cx, cy } = bboxCenter(layer);
   const rot = layer.rotation
     ? `rotate(${layer.rotation} ${cx} ${cy})`
@@ -96,10 +98,7 @@ export function LayerNode({ layer }) {
     return (
       <line
         {...common}
-        x1={layer.x}
-        y1={layer.y}
-        x2={layer.x + layer.width}
-        y2={layer.y + layer.height}
+        {...lineEnds(layer)}
         stroke={layer.stroke}
         strokeWidth={Math.max(2, layer.strokeWidth || 2)}
         {...strokeStyle}
@@ -122,8 +121,9 @@ export function LayerNode({ layer }) {
     );
   }
   if (layer.type === "svg") {
-    const extra = layer.rootAttrs ? " " + serializeAttrs(layer.rootAttrs) : "";
-    const inner = `<svg x="${layer.x}" y="${layer.y}" width="${layer.width}" height="${layer.height}" viewBox="${layer.viewBox}" preserveAspectRatio="xMidYMid meet" overflow="visible"${extra}>${layer.svgContent}</svg>`;
+    const { content, attrs } = scopedLayer(layer);
+    const extra = " " + serializeAttrs(attrs);
+    const inner = `<svg x="${layer.x}" y="${layer.y}" width="${layer.width}" height="${layer.height}" viewBox="${layer.viewBox}" preserveAspectRatio="xMidYMid meet" overflow="visible"${extra}>${content}</svg>`;
     return (
       <g {...common}>
         <rect
@@ -134,11 +134,21 @@ export function LayerNode({ layer }) {
           fill="transparent"
           pointerEvents="all"
         />
-        <g
-          pointerEvents="none"
-          dangerouslySetInnerHTML={{ __html: inner }}
-        />
+        <g pointerEvents="none" dangerouslySetInnerHTML={{ __html: inner }} />
       </g>
+    );
+  }
+  if (layer.type === "image") {
+    return (
+      <image
+        {...common}
+        href={layer.src}
+        x={layer.x}
+        y={layer.y}
+        width={layer.width}
+        height={layer.height}
+        preserveAspectRatio="xMidYMid slice"
+      />
     );
   }
   if (layer.type === "text") {
@@ -187,4 +197,20 @@ export function LayerNode({ layer }) {
     );
   }
   return null;
+}
+
+// `mask` is the layer whose outline clips this one, if any. The clip and blend
+// mode sit on a wrapper, matching `serializeMaskedLayer` in the export.
+export function LayerNode({ layer, mask }) {
+  if (!mask) return <LayerShape layer={layer} />;
+  const blend = layerBlend(layer);
+  return (
+    <g
+      clipPath={`url(#${clipId(layer)})`}
+      style={blend ? { mixBlendMode: blend } : undefined}
+    >
+      <defs dangerouslySetInnerHTML={{ __html: clipPathMarkup(layer, mask) }} />
+      <LayerShape layer={{ ...layer, blendMode: "normal" }} />
+    </g>
+  );
 }
